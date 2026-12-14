@@ -5,20 +5,29 @@ import argparse
 import os
 import sys
 
-ENTRY = "Tomato-and-egg noodles taste like home only if you fry the eggs first in scallion oil, let the tomatoes collapse into a jammy sauce, and toss everything with a splash of noodle water — plus Dad's rule: taste, sigh loudly, then add the sugar you swore you didn't need."
+ENTRY = "Tomato-and-egg noodles taste like home only if you fry the eggs first in scallion oil until their edges frizzle, let ripe tomatoes collapse into a glossy, jammy sauce, and toss the noodles through with a splash of their starchy water — plus Dad's rule: taste, sigh loudly, then add the pinch of sugar you swore you didn't need."
 DEFAULT_OUTPUT_PATH = "/output/entry.txt"
+MIN_ENTRY_LENGTH = 40
 MAX_ENTRY_LENGTH = 500
 
 
 def validate_entry(text):
-    if not text or not text.strip():
+    if not isinstance(text, str) or not text.strip():
         raise ValueError("entry must not be empty")
     if text != text.strip():
         raise ValueError("entry must not have leading or trailing whitespace")
+    if len(text) < MIN_ENTRY_LENGTH:
+        raise ValueError(f"entry must be at least {MIN_ENTRY_LENGTH} characters")
     if len(text) > MAX_ENTRY_LENGTH:
         raise ValueError(f"entry must be at most {MAX_ENTRY_LENGTH} characters")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
+    if "\n" in text or "\r" in text or "\t" in text:
+        raise ValueError("entry must be a single line without tabs")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("entry must not contain control characters")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    if not text.endswith((".", "!", "?")):
+        raise ValueError("entry must end with sentence punctuation")
     return text
 
 
@@ -43,9 +52,10 @@ def main(argv=None):
         print(f"error: failed to write entry to {args.output}: {exc}", file=sys.stderr)
         return 1
     print(
-        f"wrote {len(text)} characters "
-        f"({len(text.encode('utf-8'))} bytes) to {args.output}"
+        f"wrote one line ({len(text.split())} words, {len(text)} characters, "
+        f"{len(text.encode('utf-8'))} bytes) to {args.output}"
     )
+    print(text)
     return 0
 
 
